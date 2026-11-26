@@ -1,0 +1,461 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'startDate', 'endDate']) &&
+        data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
+        data.startDate is string && data.startDate.size() <= 40 &&
+        data.endDate is string && data.endDate.size() <= 40 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000)) &&
+        (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 100)) &&
+        (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 60)) &&
+        (!('streak' in data) || (data.streak is number && data.streak >= 0)) &&
+        (!('longestStreak' in data) || (data.longestStreak is number && data.longestStreak >= 0)) &&
+        (!('habitsCompletedToday' in data) || (data.habitsCompletedToday is number && data.habitsCompletedToday >= 0)) &&
+        (!('habitsTotalToday' in data) || (data.habitsTotalToday is number && data.habitsTotalToday >= 0)) &&
+        (!('tasksCompletedToday' in data) || (data.tasksCompletedToday is number && data.tasksCompletedToday >= 0)) &&
+        (!('tasksTotalToday' in data) || (data.tasksTotalToday is number && data.tasksTotalToday >= 0)) &&
+        (!('activeGoalsCount' in data) || (data.activeGoalsCount is number && data.activeGoalsCount >= 0)) &&
+        (!('completedGoalsCount' in data) || (data.completedGoalsCount is number && data.completedGoalsCount >= 0)) &&
+        (!('studyMinutesToday' in data) || (data.studyMinutesToday is number && data.studyMinutesToday >= 0)) &&
+        (!('codingProblemsToday' in data) || (data.codingProblemsToday is number && data.codingProblemsToday >= 0)) &&
+        (!('xp' in data) || (data.xp is number && data.xp >= 0)) &&
+        (!('highestAcknowledgedLevel' in data) || (data.highestAcknowledgedLevel is number && data.highestAcknowledgedLevel >= 0)) &&
+        (!('streakFreezes' in data) || (data.streakFreezes is number && data.streakFreezes >= 0)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidXpEvent(data, userId, eventId) {
+      return data.keys().hasAll(['id', 'userId', 'type', 'sourceId', 'xp', 'date']) &&
+        data.id is string && data.id == eventId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.type is string && data.type.size() <= 50 &&
+        data.sourceId is string && data.sourceId.size() <= 128 &&
+        data.xp is number && data.xp >= 0 &&
+        data.date is string && data.date.size() <= 40 &&
+        (!('title' in data) || (data.title is string && data.title.size() <= 200)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50));
+    }
+
+    function isValidAchievement(data, userId, achievementId) {
+      return data.keys().hasAll(['id', 'userId', 'achievementKey']) &&
+        data.id is string && data.id == achievementId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.achievementKey is string && data.achievementKey.size() <= 100 &&
+        (!('unlockedAt' in data) || (data.unlockedAt is string && data.unlockedAt.size() <= 50)) &&
+        (!('progress' in data) || (data.progress is number && data.progress >= 0));
+    }
+
+    function isValidStreakFreeze(data, userId, freezeId) {
+      return data.keys().hasAll(['id', 'userId', 'usedDate']) &&
+        data.id is string && data.id == freezeId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.usedDate is string && data.usedDate.size() <= 40 &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50));
+    }
+
+    function isValidHabit(data, userId, habitId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'category', 'frequency']) &&
+        data.id is string && data.id == habitId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() <= 50 &&
+        data.frequency is string && data.frequency.size() <= 50 &&
+        (!('icon' in data) || (data.icon is string && data.icon.size() <= 50)) &&
+        (!('reminderTime' in data) || (data.reminderTime is string && data.reminderTime.size() <= 30)) &&
+        (!('completionDates' in data) || (data.completionDates is list && data.completionDates.size() <= 1000)) &&
+        (!('currentStreak' in data) || (data.currentStreak is number && data.currentStreak >= 0)) &&
+        (!('bestStreak' in data) || (data.bestStreak is number && data.bestStreak >= 0)) &&
+        (!('isPaused' in data) || data.isPaused is bool) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidGoal(data, userId, goalId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'category', 'deadline', 'priority', 'status']) &&
+        data.id is string && data.id == goalId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
+        data.category is string && data.category.size() <= 50 &&
+        data.deadline is string && data.deadline.size() <= 40 &&
+        data.priority is string && data.priority.size() <= 20 &&
+        data.status is string && data.status.size() <= 30 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        (!('target' in data) || (data.target is string && data.target.size() <= 100)) &&
+        (!('targetNumber' in data) || (data.targetNumber is number && data.targetNumber >= 0)) &&
+        (!('targetUnit' in data) || (data.targetUnit is string && data.targetUnit.size() <= 50)) &&
+        (!('currentProgress' in data) || (data.currentProgress is number && data.currentProgress >= 0)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidTask(data, userId, taskId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'priority', 'category', 'completed']) &&
+        data.id is string && data.id == taskId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
+        data.priority is string && data.priority.size() <= 20 &&
+        data.category is string && data.category.size() <= 50 &&
+        data.completed is bool &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 40)) &&
+        (!('goalId' in data) || (data.goalId is string && data.goalId.size() <= 128)) &&
+        (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 40)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidStudySession(data, userId, sessionId) {
+      return data.keys().hasAll(['id', 'userId', 'subjectName', 'duration', 'date']) &&
+        data.id is string && data.id == sessionId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.subjectName is string && data.subjectName.size() > 0 && data.subjectName.size() <= 100 &&
+        data.duration is number && data.duration >= 0 &&
+        data.date is string && data.date.size() <= 40 &&
+        (!('subjectId' in data) || (data.subjectId is string && data.subjectId.size() <= 128)) &&
+        (!('topic' in data) || (data.topic is string && data.topic.size() <= 150)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        (!('goalId' in data) || (data.goalId is string && data.goalId.size() <= 128)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50));
+    }
+
+    function isValidSubject(data, userId, subjectId) {
+      return data.keys().hasAll(['id', 'userId', 'name']) &&
+        data.id is string && data.id == subjectId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 50)) &&
+        (!('totalMinutes' in data) || (data.totalMinutes is number && data.totalMinutes >= 0)) &&
+        (!('sessionCount' in data) || (data.sessionCount is number && data.sessionCount >= 0)) &&
+        (!('lastStudied' in data) || (data.lastStudied is string && data.lastStudied.size() <= 40)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50));
+    }
+
+    function isValidCodingProblem(data, userId, problemId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'platform', 'difficulty', 'topic', 'dateSolved']) &&
+        data.id is string && data.id == problemId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+        data.platform is string && data.platform.size() <= 50 &&
+        data.difficulty is string && data.difficulty.size() <= 20 &&
+        data.topic is string && data.topic.size() <= 50 &&
+        data.dateSolved is string && data.dateSolved.size() <= 40 &&
+        (!('url' in data) || (data.url is string && data.url.size() <= 500)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        (!('timeTaken' in data) || (data.timeTaken is number && data.timeTaken >= 0)) &&
+        (!('goalId' in data) || (data.goalId is string && data.goalId.size() <= 128)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50));
+    }
+
+    function isValidWorkout(data, userId, workoutId) {
+      return data.keys().hasAll(['id', 'userId', 'type', 'duration', 'date']) &&
+        data.id is string && data.id == workoutId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.type is string && data.type.size() <= 50 &&
+        data.duration is number && data.duration >= 0 &&
+        data.date is string && data.date.size() <= 40 &&
+        (!('exercises' in data) || (data.exercises is string && data.exercises.size() <= 2000)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50));
+    }
+
+    function isValidWorkoutPlan(data, userId, planId) {
+      return data.keys().hasAll(['id', 'userId', 'goal', 'split', 'experience', 'location', 'daysPerWeek', 'sessionDuration']) &&
+        data.id is string && data.id == planId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.goal is string && data.goal.size() <= 100 &&
+        data.split is string && data.split.size() <= 100 &&
+        data.experience is string && data.experience.size() <= 50 &&
+        data.location is string && data.location.size() <= 50 &&
+        data.daysPerWeek is number && data.daysPerWeek >= 1 && data.daysPerWeek <= 7 &&
+        data.sessionDuration is number && data.sessionDuration >= 10 && data.sessionDuration <= 240 &&
+        (!('planName' in data) || (data.planName is string && data.planName.size() <= 150)) &&
+        (!('equipment' in data) || (data.equipment is list)) &&
+        (!('targetMuscles' in data) || (data.targetMuscles is list)) &&
+        (!('exercisePreferences' in data) || (data.exercisePreferences is string && data.exercisePreferences.size() <= 1000)) &&
+        (!('schedule' in data) || (data.schedule is list)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidJournalEntry(data, userId, entryId) {
+      return data.keys().hasAll(['id', 'userId', 'date', 'mood']) &&
+        data.id is string && data.id == entryId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.date is string && data.date.size() <= 40 &&
+        data.mood is string && data.mood.size() <= 20 &&
+        (!('today' in data) || (data.today is string && data.today.size() <= 3000)) &&
+        (!('accomplishments' in data) || (data.accomplishments is string && data.accomplishments.size() <= 3000)) &&
+        (!('problems' in data) || (data.problems is string && data.problems.size() <= 3000)) &&
+        (!('tomorrow' in data) || (data.tomorrow is string && data.tomorrow.size() <= 3000)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidNoteFolder(data, userId, folderId) {
+      return data.keys().hasAll(['id', 'userId', 'name']) &&
+        data.id is string && data.id == folderId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+        (!('color' in data) || (data.color is string && data.color.size() <= 50)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidNote(data, userId, noteId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'isPinned']) &&
+        data.id is string && data.id == noteId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.title is string && data.title.size() <= 200 &&
+        data.isPinned is bool &&
+        (!('content' in data) || (data.content is string && data.content.size() <= 50000)) &&
+        (!('folderId' in data) || data.folderId == null || (data.folderId is string && data.folderId.size() <= 128)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidPromise(data, userId, promiseId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'status']) &&
+        data.id is string && data.id == promiseId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.status is string && (data.status == 'not_started' || data.status == 'in_progress' || data.status == 'kept' || data.status == 'broken') &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 3000)) &&
+        (!('reason' in data) || (data.reason is string && data.reason.size() <= 3000)) &&
+        (!('targetDate' in data) || (data.targetDate is string && data.targetDate.size() <= 40)) &&
+        (!('reminder' in data) || (data.reminder is string && data.reminder.size() <= 200)) &&
+        (!('reflection' in data) || (data.reflection is string && data.reflection.size() <= 5000)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidFutureDream(data, userId, dreamId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'category', 'priority', 'status', 'progress']) &&
+        data.id is string && data.id == dreamId &&
+        data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.category is string && data.category.size() <= 50 &&
+        data.priority is string && (data.priority == 'Low' || data.priority == 'Medium' || data.priority == 'High') &&
+        data.status is string && (data.status == 'dreaming' || data.status == 'working' || data.status == 'achieved' || data.status == 'paused') &&
+        data.progress is number && data.progress >= 0 && data.progress <= 100 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
+        (!('targetDate' in data) || (data.targetDate is string && data.targetDate.size() <= 40)) &&
+        (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 1000)) &&
+        (!('icon' in data) || (data.icon is string && data.icon.size() <= 50)) &&
+        (!('milestones' in data) || data.milestones is list) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    // Users Collection & Subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().userId == request.auth.uid &&
+        (
+          isValidUserProfile(incoming()) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['highestAcknowledgedLevel', 'updatedAt']) &&
+            incoming().highestAcknowledgedLevel is number &&
+            incoming().highestAcknowledgedLevel >= 0 &&
+            (!('updatedAt' in incoming()) || (incoming().updatedAt is string && incoming().updatedAt.size() <= 50))
+          )
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Habits Subcollection
+      match /habits/{habitId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(habitId) && isValidHabit(incoming(), userId, habitId);
+        allow update: if isOwner(userId) && isValidId(habitId) && isValidHabit(incoming(), userId, habitId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      // Goals Subcollection
+      match /goals/{goalId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(goalId) && isValidGoal(incoming(), userId, goalId);
+        allow update: if isOwner(userId) && isValidId(goalId) && isValidGoal(incoming(), userId, goalId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      // Tasks Subcollection
+      match /tasks/{taskId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) && isValidTask(incoming(), userId, taskId);
+        allow update: if isOwner(userId) && isValidId(taskId) && isValidTask(incoming(), userId, taskId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // StudySessions Subcollection
+      match /studySessions/{sessionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId) && isValidStudySession(incoming(), userId, sessionId);
+        allow update: if isOwner(userId) && isValidId(sessionId) && isValidStudySession(incoming(), userId, sessionId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // Subjects Subcollection
+      match /subjects/{subjectId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(subjectId) && isValidSubject(incoming(), userId, subjectId);
+        allow update: if isOwner(userId) && isValidId(subjectId) && isValidSubject(incoming(), userId, subjectId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(subjectId);
+      }
+
+      // CodingProblems Subcollection
+      match /codingProblems/{problemId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(problemId) && isValidCodingProblem(incoming(), userId, problemId);
+        allow update: if isOwner(userId) && isValidId(problemId) && isValidCodingProblem(incoming(), userId, problemId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(problemId);
+      }
+
+      // Workouts Subcollection
+      match /workouts/{workoutId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(workoutId) && isValidWorkout(incoming(), userId, workoutId);
+        allow update: if isOwner(userId) && isValidId(workoutId) && isValidWorkout(incoming(), userId, workoutId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(workoutId);
+      }
+
+      // WorkoutPlans Subcollection
+      match /workoutPlans/{planId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(planId) && isValidWorkoutPlan(incoming(), userId, planId);
+        allow update: if isOwner(userId) && isValidId(planId) && isValidWorkoutPlan(incoming(), userId, planId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+
+      // JournalEntries Subcollection
+      match /journalEntries/{entryId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(entryId) && isValidJournalEntry(incoming(), userId, entryId);
+        allow update: if isOwner(userId) && isValidId(entryId) && isValidJournalEntry(incoming(), userId, entryId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      // XpEvents Subcollection
+      match /xpEvents/{eventId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(eventId) && isValidXpEvent(incoming(), userId, eventId);
+        allow update: if isOwner(userId) && isValidId(eventId) && isValidXpEvent(incoming(), userId, eventId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      // Achievements Subcollection
+      match /achievements/{achievementId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(achievementId) && isValidAchievement(incoming(), userId, achievementId);
+        allow update: if isOwner(userId) && isValidId(achievementId) && isValidAchievement(incoming(), userId, achievementId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(achievementId);
+      }
+
+      // StreakFreezes Subcollection
+      match /streakFreezes/{freezeId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(freezeId) && isValidStreakFreeze(incoming(), userId, freezeId);
+        allow update: if isOwner(userId) && isValidId(freezeId) && isValidStreakFreeze(incoming(), userId, freezeId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(freezeId);
+      }
+
+      // NoteFolders Subcollection
+      match /noteFolders/{folderId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(folderId) && isValidNoteFolder(incoming(), userId, folderId);
+        allow update: if isOwner(userId) && isValidId(folderId) && isValidNoteFolder(incoming(), userId, folderId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(folderId);
+      }
+
+      // Notes Subcollection
+      match /notes/{noteId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noteId) && isValidNote(incoming(), userId, noteId);
+        allow update: if isOwner(userId) && isValidId(noteId) && isValidNote(incoming(), userId, noteId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      // Promises Subcollection
+      match /promises/{promiseId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(promiseId) && isValidPromise(incoming(), userId, promiseId);
+        allow update: if isOwner(userId) && isValidId(promiseId) && isValidPromise(incoming(), userId, promiseId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(promiseId);
+      }
+
+      // FutureDreams Subcollection
+      match /futureDreams/{dreamId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(dreamId) && isValidFutureDream(incoming(), userId, dreamId);
+        allow update: if isOwner(userId) && isValidId(dreamId) && isValidFutureDream(incoming(), userId, dreamId) &&
+          incoming().userId == existing().userId &&
+          incoming().id == existing().id;
+        allow delete: if isOwner(userId) && isValidId(dreamId);
+      }
+    }
+  }
+}

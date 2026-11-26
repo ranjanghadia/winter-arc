@@ -1,0 +1,388 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile and transformation tracking parameters for Winter Arc",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "streak": { "type": "number" },
+        "habitsCompletedToday": { "type": "number" },
+        "habitsTotalToday": { "type": "number" },
+        "tasksCompletedToday": { "type": "number" },
+        "tasksTotalToday": { "type": "number" },
+        "activeGoalsCount": { "type": "number" },
+        "completedGoalsCount": { "type": "number" },
+        "studyMinutesToday": { "type": "number" },
+        "codingProblemsToday": { "type": "number" },
+        "xp": { "type": "number" },
+        "highestAcknowledgedLevel": { "type": "number" },
+        "streakFreezes": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "name", "email", "startDate", "endDate"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Daily non-negotiable habit tracked in user's Winter Arc",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 50 },
+        "icon": { "type": "string", "maxLength": 50 },
+        "frequency": { "type": "string", "maxLength": 50 },
+        "reminderTime": { "type": "string", "maxLength": 30 },
+        "completionDates": { "type": "array" },
+        "currentStreak": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "isPaused": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "name", "category", "frequency"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Quarterly or medium-term objective anchored in Winter Arc",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 150 },
+        "description": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "maxLength": 50 },
+        "target": { "type": "string", "maxLength": 100 },
+        "targetNumber": { "type": "number" },
+        "targetUnit": { "type": "string", "maxLength": 50 },
+        "currentProgress": { "type": "number" },
+        "deadline": { "type": "string", "maxLength": 40 },
+        "priority": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "category", "deadline", "priority", "status"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Short-term actionable item supporting habits and goals",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 150 },
+        "description": { "type": "string", "maxLength": 500 },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "priority": { "type": "string", "maxLength": 20 },
+        "category": { "type": "string", "maxLength": 50 },
+        "goalId": { "type": "string", "maxLength": 128 },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "priority", "category", "completed"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Deep work study session recorded with timer or manual logging",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "subjectName": { "type": "string", "maxLength": 100 },
+        "topic": { "type": "string", "maxLength": 150 },
+        "duration": { "type": "number" },
+        "date": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "goalId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "subjectName", "duration", "date"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Academic or learning subject tracked in user curriculum",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 50 },
+        "totalMinutes": { "type": "number" },
+        "sessionCount": { "type": "number" },
+        "lastStudied": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "name"]
+    },
+    "CodingProblem": {
+      "title": "CodingProblem",
+      "description": "Algorithmic or engineering programming problem solved",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 150 },
+        "platform": { "type": "string", "maxLength": 50 },
+        "difficulty": { "type": "string", "maxLength": 20 },
+        "topic": { "type": "string", "maxLength": 50 },
+        "url": { "type": "string", "maxLength": 500 },
+        "dateSolved": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "timeTaken": { "type": "number" },
+        "goalId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "name", "platform", "difficulty", "topic", "dateSolved"]
+    },
+    "Workout": {
+      "title": "Workout",
+      "description": "Physical training session completed by user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 50 },
+        "duration": { "type": "number" },
+        "exercises": { "type": "string", "maxLength": 2000 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "date": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "type", "duration", "date"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Daily introspective reflection entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 40 },
+        "mood": { "type": "string", "maxLength": 20 },
+        "today": { "type": "string", "maxLength": 3000 },
+        "accomplishments": { "type": "string", "maxLength": 3000 },
+        "problems": { "type": "string", "maxLength": 3000 },
+        "tomorrow": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "date", "mood"]
+    },
+    "XpEvent": {
+      "title": "XpEvent",
+      "description": "Granular XP ledger audit record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 50 },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "xp": { "type": "number" },
+        "date": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "type", "sourceId", "xp", "date"]
+    },
+    "UserAchievement": {
+      "title": "UserAchievement",
+      "description": "User achievement progress and unlocked state",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "achievementKey": { "type": "string", "maxLength": 100 },
+        "progress": { "type": "number" },
+        "unlockedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "userId", "achievementKey"]
+    },
+    "StreakFreeze": {
+      "title": "StreakFreeze",
+      "description": "Streak preservation freeze record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "usedDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "usedDate"]
+    },
+    "WorkoutPlan": {
+      "title": "WorkoutPlan",
+      "description": "Personalized weekly workout protocol and routine plan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "planName": { "type": "string", "maxLength": 150 },
+        "goal": { "type": "string", "maxLength": 100 },
+        "split": { "type": "string", "maxLength": 100 },
+        "experience": { "type": "string", "maxLength": 50 },
+        "location": { "type": "string", "maxLength": 50 },
+        "equipment": { "type": "array" },
+        "daysPerWeek": { "type": "number" },
+        "sessionDuration": { "type": "number" },
+        "targetMuscles": { "type": "array" },
+        "exercisePreferences": { "type": "string", "maxLength": 500 },
+        "schedule": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "goal", "split", "experience", "location", "daysPerWeek", "sessionDuration"]
+    },
+    "NoteFolder": {
+      "title": "NoteFolder",
+      "description": "Folder categorization for user digital notepad in My Space",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "color": { "type": "string", "maxLength": 50 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "name"]
+    },
+    "NoteItem": {
+      "title": "NoteItem",
+      "description": "Digital note for quick capture, ideas, and reflections in My Space",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 50000 },
+        "folderId": { "type": "string", "maxLength": 128 },
+        "isPinned": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "isPinned"]
+    },
+    "MyPromise": {
+      "title": "MyPromise",
+      "description": "Personal sacred commitment made to oneself in My Space",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "reason": { "type": "string", "maxLength": 3000 },
+        "status": { "type": "string", "maxLength": 30 },
+        "targetDate": { "type": "string", "maxLength": 40 },
+        "reminder": { "type": "string", "maxLength": 200 },
+        "reflection": { "type": "string", "maxLength": 5000 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "status"]
+    },
+    "FutureDream": {
+      "title": "FutureDream",
+      "description": "Aspirational vision board dream and milestone roadmap in My Space",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "category": { "type": "string", "maxLength": 50 },
+        "priority": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "maxLength": 30 },
+        "targetDate": { "type": "string", "maxLength": 40 },
+        "coverImage": { "type": "string", "maxLength": 1000 },
+        "icon": { "type": "string", "maxLength": 50 },
+        "progress": { "type": "number" },
+        "milestones": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "category", "priority", "status", "progress"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile document indexed by Firebase Auth UID"
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": "Habit",
+      "description": "Habit documents belonging strictly to the user"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": "Goal",
+      "description": "Goal documents belonging strictly to the user"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Task documents belonging strictly to the user"
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": "StudySession",
+      "description": "Study session records belonging strictly to the user"
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": "Subject",
+      "description": "Academic subjects belonging strictly to the user"
+    },
+    "/users/{userId}/codingProblems/{problemId}": {
+      "schema": "CodingProblem",
+      "description": "Solved programming problems belonging strictly to the user"
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": "Workout",
+      "description": "Physical training sessions belonging strictly to the user"
+    },
+    "/users/{userId}/workoutPlans/{planId}": {
+      "schema": "WorkoutPlan",
+      "description": "Personalized workout routines and weekly calendar plans"
+    },
+    "/users/{userId}/journalEntries/{entryId}": {
+      "schema": "JournalEntry",
+      "description": "Daily journal reflections belonging strictly to the user"
+    },
+    "/users/{userId}/xpEvents/{eventId}": {
+      "schema": "XpEvent",
+      "description": "XP ledger audit record belonging strictly to the user"
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": "UserAchievement",
+      "description": "User achievement progress and unlocked state"
+    },
+    "/users/{userId}/streakFreezes/{freezeId}": {
+      "schema": "StreakFreeze",
+      "description": "Streak preservation record"
+    },
+    "/users/{userId}/noteFolders/{folderId}": {
+      "schema": "NoteFolder",
+      "description": "Notepad folders for categorizing notes in My Space"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": "NoteItem",
+      "description": "User notes with autosaving in My Space"
+    },
+    "/users/{userId}/promises/{promiseId}": {
+      "schema": "MyPromise",
+      "description": "Personal promises and commitments in My Space"
+    },
+    "/users/{userId}/futureDreams/{dreamId}": {
+      "schema": "FutureDream",
+      "description": "Future dreams and vision roadmap in My Space"
+    }
+  }
+}

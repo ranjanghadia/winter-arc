@@ -1,0 +1,6 @@
+{
+  "name": "Winter Arc",
+  "description": "Discipline now. Become unstoppable later. The premier 90-day transformation platform for fitness, coding, habits, and mental mastery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
