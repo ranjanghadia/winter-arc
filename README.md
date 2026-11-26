@@ -2,9 +2,11 @@
 <img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
 </div>
 
-# Run and deploy your AI Studio app
+# Winter Arc ❄️⚡
 
-This contains everything you need to run your app locally.
+> **Live Website:** [winter-arc-zbj6.vercel.app](https://winter-arc-zbj6.vercel.app)
+
+Discipline now. Become unstoppable later. The premier 90-day transformation platform for fitness, coding, habits, and mental mastery.
 
 View your app in AI Studio: https://ai.studio/apps/8aad654f-f1ed-4a16-92bf-1bc053dbc8f3
 
