@@ -17,9 +17,11 @@ import {
   DayAuditStats,
   LevelInfo,
 } from '../types/step5';
+import { CalendarReminder } from '../types/reminder';
 import { subscribeHabits } from '../firebase/habitService';
 import { subscribeGoals } from '../firebase/goalService';
 import { subscribeTasks } from '../firebase/taskService';
+import { subscribeCalendarReminders } from '../firebase/reminderService';
 import { subscribeStudySessions, subscribeSubjects } from '../firebase/studyService';
 import { subscribeCodingProblems } from '../firebase/codingService';
 import { subscribeWorkouts } from '../firebase/fitnessService';
@@ -50,6 +52,15 @@ import {
   XP_VALUES,
 } from '../config/scoringConfig';
 import { ARC_CONFIG } from '../config/arcConfig';
+import {
+  AlarmSoundType,
+  getSavedAlarmSound,
+  saveAlarmSound,
+  unlockAlarmAudio,
+  playTimerAlarm,
+  stopTimerAlarm,
+} from '../utils/alarmService';
+import { sendLocalNotification } from '../utils/notificationService';
 
 interface ToastMessage {
   id: string;
@@ -83,6 +94,10 @@ interface ArcDataContextType {
   streakFreezes: StreakFreeze[];
   userAchievements: UserAchievement[];
   streakFreezesAvailable: number;
+
+  // Calendar Reminders
+  calendarReminders: CalendarReminder[];
+  isLoadingReminders: boolean;
 
   error: string | null;
 
@@ -136,6 +151,11 @@ interface ArcDataContextType {
   setTimerTargetMinutes: (mins: number) => void;
   setTimerMode: (mode: 'stopwatch' | 'countdown') => void;
   setTimerSubject: (sub: string) => void;
+  alarmSound: AlarmSoundType;
+  setAlarmSound: (sound: AlarmSoundType) => void;
+  isAlarmRinging: boolean;
+  dismissAlarm: () => void;
+  testAlarm: () => void;
 
   // Modals - Step 3
   isHabitModalOpen: boolean;
@@ -231,6 +251,10 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [streakFreezes, setStreakFreezes] = useState<StreakFreeze[]>([]);
   const [userAchievements, setUserAchievements] = useState<UserAchievement[]>([]);
 
+  // Calendar Reminders
+  const [calendarReminders, setCalendarReminders] = useState<CalendarReminder[]>([]);
+  const [isLoadingReminders, setIsLoadingReminders] = useState(true);
+
   const [error, setError] = useState<string | null>(null);
 
   // Modals - Step 3
@@ -272,8 +296,30 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [timerTargetMinutes, setTimerTargetMinutes] = useState<number>(25);
   const [timerAccumulatedSeconds, setTimerAccumulatedSeconds] = useState<number>(0);
   const [timerSecondsElapsed, setTimerSecondsElapsed] = useState<number>(0);
+  const [alarmSound, setAlarmSoundState] = useState<AlarmSoundType>(getSavedAlarmSound);
+  const [isAlarmRinging, setIsAlarmRinging] = useState<boolean>(false);
 
   const startTimeRef = useRef<number | null>(null);
+
+  const setAlarmSound = (sound: AlarmSoundType) => {
+    setAlarmSoundState(sound);
+    saveAlarmSound(sound);
+  };
+
+  const dismissAlarm = () => {
+    stopTimerAlarm();
+    setIsAlarmRinging(false);
+  };
+
+  const testAlarm = () => {
+    unlockAlarmAudio();
+    const started = playTimerAlarm(alarmSound, () => setIsAlarmRinging(false));
+    if (started) {
+      setIsAlarmRinging(true);
+    } else {
+      showToast('Timer alarm is currently muted', 'info');
+    }
+  };
 
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -309,7 +355,16 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
             setIsTimerRunning(false);
             startTimeRef.current = null;
             setTimerAccumulatedSeconds(timerTargetMinutes * 60);
-            showToast('⏰ Study session target completed! Logging session...', 'info');
+            const started = playTimerAlarm(alarmSound, () => setIsAlarmRinging(false));
+            if (started) {
+              setIsAlarmRinging(true);
+            }
+            sendLocalNotification(
+              '⏰ Winter Arc — Study Timer Complete!',
+              `${timerTargetMinutes}m session for ${timerSubject || 'Deep Focus'} finished.`,
+              'study-timer-complete'
+            );
+            showToast('⏰ Study session target completed! Alarm ringing...', 'info');
             openAddStudySession(timerTargetMinutes, timerSubject);
           }
         }
@@ -321,9 +376,11 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isTimerRunning, timerAccumulatedSeconds, timerMode, timerTargetMinutes, timerSubject]);
+  }, [isTimerRunning, timerAccumulatedSeconds, timerMode, timerTargetMinutes, timerSubject, alarmSound]);
 
   const startTimer = (subject?: string) => {
+    unlockAlarmAudio();
+    dismissAlarm();
     if (subject) setTimerSubject(subject);
     startTimeRef.current = Date.now();
     setIsTimerRunning(true);
@@ -361,6 +418,7 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setXpEvents([]);
       setStreakFreezes([]);
       setUserAchievements([]);
+      setCalendarReminders([]);
 
       setIsLoadingHabits(false);
       setIsLoadingGoals(false);
@@ -369,6 +427,7 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setIsLoadingCoding(false);
       setIsLoadingFitness(false);
       setIsLoadingJournal(false);
+      setIsLoadingReminders(false);
       return;
     }
 
@@ -423,6 +482,11 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setUserAchievements(data);
     });
 
+    const unsubReminders = subscribeCalendarReminders(firebaseUser.uid, (data) => {
+      setCalendarReminders(data);
+      setIsLoadingReminders(false);
+    });
+
     return () => {
       if (unsubHabits) unsubHabits();
       if (unsubGoals) unsubGoals();
@@ -435,6 +499,7 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (unsubXp) unsubXp();
       if (unsubFreezes) unsubFreezes();
       if (unsubAch) unsubAch();
+      if (unsubReminders) unsubReminders();
     };
   }, [firebaseUser]);
 
@@ -937,6 +1002,9 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         userAchievements,
         streakFreezesAvailable,
 
+        calendarReminders,
+        isLoadingReminders,
+
         error,
 
         todayHabitsCompleted,
@@ -979,6 +1047,11 @@ export const ArcDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setTimerTargetMinutes,
         setTimerMode,
         setTimerSubject,
+        alarmSound,
+        setAlarmSound,
+        isAlarmRinging,
+        dismissAlarm,
+        testAlarm,
 
         isHabitModalOpen,
         editingHabit,

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { GlassCard } from '../GlassCard';
 import { Button } from '../Button';
 import { DailyWorkout, PlanExercise, SessionExerciseLog } from '../../types/workoutPlan';
+import { playRestDoneChime, unlockAlarmAudio } from '../../utils/alarmService';
 import {
   X,
   Play,
@@ -74,6 +75,7 @@ export const ActiveWorkoutSessionModal: React.FC<ActiveWorkoutSessionModalProps>
   useEffect(() => {
     if (restSecondsRemaining === null) return;
     if (restSecondsRemaining <= 0) {
+      playRestDoneChime();
       setRestSecondsRemaining(null);
       return;
     }
@@ -96,6 +98,7 @@ export const ActiveWorkoutSessionModal: React.FC<ActiveWorkoutSessionModalProps>
 
     // If marked complete, trigger rest timer
     if (isNowCompleted) {
+      unlockAlarmAudio();
       setRestSecondsRemaining(currentExercise.restSeconds || 75);
     }
   };

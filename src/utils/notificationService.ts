@@ -1,3 +1,6 @@
+import { CalendarReminder } from '../types/reminder';
+import { getTodayDateString } from './dateUtils';
+
 export interface NotificationPreferences {
   dailyReminder: boolean;
   dailyTime: string; // "08:00"
@@ -26,6 +29,17 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 
 const STORAGE_KEY = 'winter_arc_notification_prefs';
 const LAST_TRIGGER_KEY = 'winter_arc_last_reminder_triggers';
+
+export function formatReminderTime(timeStr: string): string {
+  if (!timeStr || !timeStr.includes(':')) return timeStr || '';
+  const [hStr, mStr] = timeStr.split(':');
+  const h = parseInt(hStr, 10);
+  const m = parseInt(mStr, 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return timeStr;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+}
 
 export function isNotificationSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
@@ -102,7 +116,7 @@ export function checkAndTriggerReminders(): void {
   const currentHours = String(now.getHours()).padStart(2, '0');
   const currentMinutes = String(now.getMinutes()).padStart(2, '0');
   const currentTimeStr = `${currentHours}:${currentMinutes}`;
-  const todayDateStr = now.toISOString().slice(0, 10);
+  const todayDateStr = getTodayDateString();
 
   // Retrieve last triggered records to prevent multiple alerts within the same minute
   let lastTriggers: Record<string, string> = {};
@@ -168,4 +182,67 @@ export function checkAndTriggerReminders(): void {
     '💪 Winter Arc — Conditioning & Strength',
     'Physical excellence awaits. Crush your workout session today.'
   );
+}
+
+/**
+ * Checks user-created Calendar Reminders for today and dispatches browser notifications
+ * and in-app toast alerts when their scheduled time arrives (within a 5-minute window).
+ */
+export function checkAndTriggerCalendarReminders(
+  reminders: CalendarReminder[],
+  onToast?: (message: string, type?: 'success' | 'info' | 'error') => void
+): void {
+  if (!reminders || reminders.length === 0) return;
+
+  const now = new Date();
+  const todayDateStr = getTodayDateString();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  let lastTriggers: Record<string, string> = {};
+  try {
+    const stored = localStorage.getItem(LAST_TRIGGER_KEY);
+    if (stored) lastTriggers = JSON.parse(stored);
+  } catch {
+    lastTriggers = {};
+  }
+
+  let updated = false;
+
+  for (const rem of reminders) {
+    if (rem.completed || !rem.notifyBrowser || rem.date !== todayDateStr) {
+      continue;
+    }
+
+    const [hStr, mStr] = (rem.time || '').split(':');
+    const h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) continue;
+
+    const remMinutes = h * 60 + m;
+    const diff = nowMinutes - remMinutes;
+
+    // Trigger when time is reached (up to 5 minutes grace window if tab was briefly inactive)
+    if (diff >= 0 && diff <= 5) {
+      const triggerId = `cal_${rem.id}_${rem.date}_${rem.time}`;
+      if (!lastTriggers[triggerId]) {
+        const body = rem.notes
+          ? `${rem.notes} (${formatReminderTime(rem.time)})`
+          : `Scheduled for ${formatReminderTime(rem.time)}`;
+
+        sendLocalNotification(`🔔 Winter Arc Reminder: ${rem.title}`, body, `cal-${rem.id}`);
+        onToast?.(`🔔 Reminder: ${rem.title} (${formatReminderTime(rem.time)})`, 'info');
+
+        lastTriggers[triggerId] = now.toISOString();
+        updated = true;
+      }
+    }
+  }
+
+  if (updated) {
+    try {
+      localStorage.setItem(LAST_TRIGGER_KEY, JSON.stringify(lastTriggers));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
 }

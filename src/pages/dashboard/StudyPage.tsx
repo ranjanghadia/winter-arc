@@ -19,7 +19,11 @@ import {
   CheckCircle2,
   FileText,
   Target,
+  BellRing,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import { AlarmSoundType } from '../../utils/alarmService';
 
 export const StudyPage: React.FC = () => {
   const { firebaseUser } = useAuth();
@@ -40,6 +44,11 @@ export const StudyPage: React.FC = () => {
     setTimerTargetMinutes,
     setTimerMode,
     setTimerSubject,
+    alarmSound,
+    setAlarmSound,
+    isAlarmRinging,
+    dismissAlarm,
+    testAlarm,
     openAddStudySession,
     showToast,
   } = useArcData();
@@ -306,7 +315,7 @@ export const StudyPage: React.FC = () => {
             )}
 
             {/* Timer Large Display */}
-            <div className="my-8 text-center relative py-6 bg-[#040814]/80 rounded-2xl border border-cyan-500/10">
+            <div className="my-6 text-center relative py-6 bg-[#040814]/80 rounded-2xl border border-cyan-500/10">
               <div className="text-5xl sm:text-7xl font-mono-nums font-black tracking-tight text-white drop-shadow-[0_0_25px_rgba(34,211,238,0.25)]">
                 {formattedTime}
               </div>
@@ -323,6 +332,71 @@ export const StudyPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {/* Active Alarm Ringing Banner */}
+            {isAlarmRinging && (
+              <div className="mb-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/50 flex items-center justify-between gap-3 animate-pulse">
+                <div className="flex items-center gap-2.5 text-rose-200 text-xs sm:text-sm font-bold">
+                  <BellRing className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>Timer complete! Alarm is ringing...</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissAlarm}
+                  className="px-3.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-slate-950 font-black text-xs transition-colors cursor-pointer shrink-0"
+                >
+                  Stop Alarm
+                </button>
+              </div>
+            )}
+
+            {/* Completion Alarm Settings */}
+            {timerMode === 'countdown' && (
+              <div className="mb-5 p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 text-xs font-mono-nums text-slate-300">
+                  {alarmSound === 'off' ? (
+                    <VolumeX className="w-4 h-4 text-slate-500 shrink-0" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-cyan-400 shrink-0" />
+                  )}
+                  <span className="font-bold text-slate-200">Completion Alarm</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'cyber', label: 'Cyber' },
+                      { id: 'bell', label: 'Bell' },
+                      { id: 'pulse', label: 'Pulse' },
+                      { id: 'off', label: 'Mute' },
+                    ] as { id: AlarmSoundType; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setAlarmSound(opt.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono-nums font-bold border transition-all cursor-pointer ${
+                        alarmSound === opt.id
+                          ? opt.id === 'off'
+                            ? 'bg-slate-800 text-slate-200 border-slate-600'
+                            : 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50'
+                          : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                  {alarmSound !== 'off' && (
+                    <button
+                      type="button"
+                      onClick={isAlarmRinging ? dismissAlarm : testAlarm}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-mono-nums font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 transition-colors cursor-pointer"
+                    >
+                      {isAlarmRinging ? 'Stop' : 'Test'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Timer Controls (44x44px minimum touch target) */}
             <div className="flex items-center justify-center gap-3">

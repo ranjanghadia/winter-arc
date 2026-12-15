@@ -103,7 +103,7 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
               Select Your <span className="text-cyan-400">Arc Avatar</span>
             </h1>
             <p className="text-xs text-slate-400">
-              Choose your motivational animal archetype
+              Choose your Winter Arc gaming archetype
             </p>
           </div>
         </div>
@@ -415,7 +415,7 @@ const AvatarCard: React.FC<AvatarCardProps> = ({
           </div>
         ) : (
           <div className="w-full py-1.5 px-2 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11px] font-bold text-slate-400 group-hover:text-cyan-300 group-hover:border-cyan-400/40 flex items-center justify-center gap-1 transition-all">
-            <span>Choose Animal</span>
+            <span>Choose Avatar</span>
           </div>
         )}
       </div>

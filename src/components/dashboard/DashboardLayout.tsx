@@ -35,6 +35,7 @@ import {
   MoreHorizontal,
   Clock,
   Sparkles,
+  BellRing,
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -49,7 +50,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  const { isTimerRunning, timerSecondsElapsed, timerMode, timerTargetMinutes, timerSecondsRemaining, timerSubject } = useArcData();
+  const {
+    isTimerRunning,
+    timerSecondsElapsed,
+    timerMode,
+    timerTargetMinutes,
+    timerSecondsRemaining,
+    timerSubject,
+    isAlarmRinging,
+    dismissAlarm,
+  } = useArcData();
 
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
@@ -286,8 +296,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         </button>
       </nav>
 
+      {/* Floating Alarm Ringing Pill (dismissible from any page) */}
+      {isAlarmRinging && (
+        <button
+          type="button"
+          onClick={dismissAlarm}
+          className="fixed top-3 right-4 z-50 flex items-center gap-2 px-4 py-2 rounded-full bg-rose-500/95 hover:bg-rose-400 text-slate-950 font-black text-xs font-mono-nums shadow-[0_0_24px_rgba(244,63,94,0.6)] animate-bounce cursor-pointer"
+        >
+          <BellRing className="w-4 h-4 shrink-0" />
+          <span>Timer Complete! Stop Alarm</span>
+        </button>
+      )}
+
       {/* Floating Active Study Timer Pill (persists across navigation) */}
-      {isTimerRunning && location.pathname !== '/study' && (
+      {isTimerRunning && !isAlarmRinging && location.pathname !== '/study' && (
         <NavLink
           to="/study"
           className="fixed top-3 right-4 z-50 flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#081226]/90 border border-cyan-400/50 backdrop-blur-md shadow-[0_0_20px_rgba(34,211,238,0.35)] hover:scale-105 transition-all text-xs font-mono-nums"
