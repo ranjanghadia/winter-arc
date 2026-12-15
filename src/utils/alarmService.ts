@@ -1,6 +1,7 @@
 export type AlarmSoundType = 'cyber' | 'bell' | 'pulse' | 'off';
 
 const ALARM_PREF_KEY = 'winter_arc_timer_alarm_sound';
+const REMINDER_SOUND_PREF_KEY = 'winter_arc_reminder_sound_enabled';
 
 let sharedAudioCtx: AudioContext | null = null;
 let activeIntervalId: ReturnType<typeof setInterval> | null = null;
@@ -52,6 +53,25 @@ export function saveAlarmSound(sound: AlarmSoundType): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(ALARM_PREF_KEY, sound);
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function getReminderSoundEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const val = localStorage.getItem(REMINDER_SOUND_PREF_KEY);
+    return val !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function saveReminderSoundEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(REMINDER_SOUND_PREF_KEY, String(enabled));
   } catch {
     // Ignore storage write errors
   }
@@ -175,6 +195,25 @@ export function playRestDoneChime(): void {
     }
     scheduleTone(ctx, 659.25, 0.0, 0.14, 'triangle', 0.2);
     scheduleTone(ctx, 880.0, 0.14, 0.26, 'sine', 0.24);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/**
+ * Distinct 3-note crystal chime for scheduled Calendar Reminders.
+ */
+export function playReminderAlertSound(force: boolean = false): void {
+  if (!force && !getReminderSoundEnabled()) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    scheduleTone(ctx, 587.33, 0.0, 0.16, 'sine', 0.22);   // D5
+    scheduleTone(ctx, 880.0, 0.15, 0.18, 'triangle', 0.22); // A5
+    scheduleTone(ctx, 1174.66, 0.32, 0.36, 'sine', 0.24); // D6
   } catch {
     // Ignore audio errors
   }

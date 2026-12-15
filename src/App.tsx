@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ArcDataProvider } from './context/ArcDataContext';
@@ -11,28 +11,38 @@ import { Footer } from './components/Footer';
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
 import { DashboardLayout } from './components/dashboard/DashboardLayout';
 
-// Public Pages
+// Eager landing page for instant first paint; lazy-load secondary & dashboard routes
 import { LandingPage } from './pages/LandingPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { AboutPage } from './pages/AboutPage';
-import { FeaturesPage } from './pages/FeaturesPage';
 
-// Protected Dashboard Pages
-import { DashboardPage } from './pages/dashboard/DashboardPage';
-import { GoalsPage } from './pages/dashboard/GoalsPage';
-import { HabitsPage } from './pages/dashboard/HabitsPage';
-import { TasksPage } from './pages/dashboard/TasksPage';
-import { ProgressPage } from './pages/dashboard/ProgressPage';
-import { CalendarPage } from './pages/dashboard/CalendarPage';
-import { CodingPage } from './pages/dashboard/CodingPage';
-import { FitnessPage } from './pages/dashboard/FitnessPage';
-import { StudyPage } from './pages/dashboard/StudyPage';
-import { JournalPage } from './pages/dashboard/JournalPage';
-import { MySpacePage } from './pages/dashboard/MySpacePage';
-import { SettingsPage } from './pages/dashboard/SettingsPage';
-import { NotificationSettingsPage } from './pages/dashboard/NotificationSettingsPage';
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const FeaturesPage = lazy(() => import('./pages/FeaturesPage').then((m) => ({ default: m.FeaturesPage })));
+
+// Protected Dashboard Pages (Code-Split Chunks)
+const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const GoalsPage = lazy(() => import('./pages/dashboard/GoalsPage').then((m) => ({ default: m.GoalsPage })));
+const HabitsPage = lazy(() => import('./pages/dashboard/HabitsPage').then((m) => ({ default: m.HabitsPage })));
+const TasksPage = lazy(() => import('./pages/dashboard/TasksPage').then((m) => ({ default: m.TasksPage })));
+const ProgressPage = lazy(() => import('./pages/dashboard/ProgressPage').then((m) => ({ default: m.ProgressPage })));
+const CalendarPage = lazy(() => import('./pages/dashboard/CalendarPage').then((m) => ({ default: m.CalendarPage })));
+const CodingPage = lazy(() => import('./pages/dashboard/CodingPage').then((m) => ({ default: m.CodingPage })));
+const FitnessPage = lazy(() => import('./pages/dashboard/FitnessPage').then((m) => ({ default: m.FitnessPage })));
+const StudyPage = lazy(() => import('./pages/dashboard/StudyPage').then((m) => ({ default: m.StudyPage })));
+const JournalPage = lazy(() => import('./pages/dashboard/JournalPage').then((m) => ({ default: m.JournalPage })));
+const MySpacePage = lazy(() => import('./pages/dashboard/MySpacePage').then((m) => ({ default: m.MySpacePage })));
+const SettingsPage = lazy(() => import('./pages/dashboard/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const NotificationSettingsPage = lazy(() => import('./pages/dashboard/NotificationSettingsPage').then((m) => ({ default: m.NotificationSettingsPage })));
+
+const RouteLoadingFallback: React.FC = () => (
+  <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-cyan-300">
+    <div className="w-10 h-10 rounded-full border-2 border-cyan-500/20 border-t-cyan-400 animate-spin" />
+    <span className="text-xs font-mono-nums uppercase tracking-widest text-slate-400">
+      Loading Protocol...
+    </span>
+  </div>
+);
 
 // Scroll to top helper on page navigation
 const ScrollToTop: React.FC = () => {
@@ -75,6 +85,7 @@ export default function App() {
               <NotificationManager />
               <ScrollToTop />
 
+            <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
             {/* Public Routes with Marketing Topbar and Footer */}
             <Route
@@ -284,6 +295,7 @@ export default function App() {
               }
             />
           </Routes>
+          </Suspense>
         </div>
         </ArcDataProvider>
       </AuthProvider>

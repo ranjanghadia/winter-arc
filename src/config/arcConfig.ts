@@ -22,6 +22,38 @@ export interface ArcConfig {
   }[];
 }
 
+export interface ArcSeasonPreset {
+  id: string;
+  label: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string;   // YYYY-MM-DD
+  badge: string;
+}
+
+export const ARC_SEASON_PRESETS: ArcSeasonPreset[] = [
+  {
+    id: 'winter-2026',
+    label: 'Winter Arc 2026',
+    startDate: '2026-10-01',
+    endDate: '2026-12-30',
+    badge: 'Oct – Dec 2026',
+  },
+  {
+    id: 'newyear-2027',
+    label: 'New Year Crucible 2027',
+    startDate: '2027-01-01',
+    endDate: '2027-03-31',
+    badge: 'Jan – Mar 2027',
+  },
+  {
+    id: 'spring-2027',
+    label: 'Spring Discipline 2027',
+    startDate: '2027-04-01',
+    endDate: '2027-06-29',
+    badge: 'Apr – Jun 2027',
+  },
+];
+
 export const ARC_CONFIG: ArcConfig = {
   year: 2026,
   appName: 'WINTER ARC',

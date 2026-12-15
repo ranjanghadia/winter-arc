@@ -8,7 +8,9 @@ import { useTheme, ThemeMode } from '../../context/ThemeContext';
 import { PWAInstallButton } from '../../components/common/PWAInstallButton';
 import { AvatarDisplay } from '../../components/common/AvatarDisplay';
 import { AvatarPickerModal } from '../../components/common/AvatarPickerModal';
-import { getAvatarById } from '../../config/avatarConfig';
+import { getAvatarById, WINTER_ARC_AVATARS } from '../../config/avatarConfig';
+import { ARC_SEASON_PRESETS } from '../../config/arcConfig';
+import { addCalendarDays, getTodayDateString } from '../../utils/dateUtils';
 import {
   getUserPreferences,
   saveUserPreferences,
@@ -270,7 +272,7 @@ export const SettingsPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-xs text-slate-400 mt-1">
-                      Choose from 33 dark cinematic animal, mythic, and warrior archetypes for your Winter Arc journey.
+                      Choose from {WINTER_ARC_AVATARS.length} stylish gaming archetypes for your Winter Arc journey.
                     </div>
                   </div>
                 </div>
@@ -364,6 +366,49 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         <GlassCard className="p-6 sm:p-8 space-y-6">
+          {/* Season Presets (including 2027) */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <span className="text-xs font-mono-nums uppercase text-slate-300">
+                Season Presets (90 Days)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const today = getTodayDateString();
+                  setStartDate(today);
+                  setEndDate(addCalendarDays(today, 89));
+                }}
+                className="text-[11px] font-mono-nums text-cyan-300 hover:text-cyan-200 underline cursor-pointer"
+              >
+                Start 90 Days Today
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {ARC_SEASON_PRESETS.map((preset) => {
+                const isSelected = startDate === preset.startDate && endDate === preset.endDate;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setStartDate(preset.startDate);
+                      setEndDate(preset.endDate);
+                    }}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-cyan-500/15 border-cyan-400 text-white shadow-[0_0_15px_rgba(34,211,238,0.2)]'
+                        : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-cyan-500/40'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-white">{preset.label}</div>
+                    <div className="text-[11px] font-mono-nums text-cyan-300 mt-0.5">{preset.badge}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-mono-nums uppercase text-slate-300 mb-1.5">
@@ -372,7 +417,11 @@ export const SettingsPage: React.FC = () => {
               <input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setStartDate(val);
+                  if (val) setEndDate(addCalendarDays(val, 89));
+                }}
                 className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 min-h-[44px]"
               />
             </div>
@@ -392,18 +441,40 @@ export const SettingsPage: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-800/80">
             <div className="text-xs text-slate-400">
-              Need a fresh start? Resetting your Winter Arc initiates a new 90-day cycle starting today.
+              Need a fresh start? Save your selected season or reset your Winter Arc to start today.
             </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsResetArcModalOpen(true)}
-              icon={<RotateCcw className="w-3.5 h-3.5 text-amber-400" />}
-            >
-              Reset Winter Arc Dates
-            </Button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                isLoading={isSavingProfile}
+                onClick={async () => {
+                  setIsSavingProfile(true);
+                  setStatusMsg(null);
+                  const res = await updateUserArcProfile({ startDate, endDate });
+                  setIsSavingProfile(false);
+                  if (res.success) {
+                    setStatusMsg({ type: 'success', text: `Arc timeline updated (${startDate} → ${endDate}).` });
+                  } else {
+                    setStatusMsg({ type: 'error', text: res.error || 'Failed to update timeline.' });
+                  }
+                }}
+                icon={<Check className="w-3.5 h-3.5" />}
+              >
+                Save Timeline
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsResetArcModalOpen(true)}
+                icon={<RotateCcw className="w-3.5 h-3.5 text-amber-400" />}
+              >
+                Reset Dates
+              </Button>
+            </div>
           </div>
         </GlassCard>
       </section>

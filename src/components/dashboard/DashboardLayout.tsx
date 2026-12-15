@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { unlockAlarmAudio } from '../../utils/alarmService';
 import { DashboardHeader } from './DashboardHeader';
 import { ProfileModal } from './ProfileModal';
 import { HabitModal } from '../habits/HabitModal';
@@ -60,6 +61,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     isAlarmRinging,
     dismissAlarm,
   } = useArcData();
+
+  // Unlock Web Audio on first user interaction anywhere in the dashboard
+  // so scheduled Calendar Reminders and Study Timers can play sound alerts reliably.
+  useEffect(() => {
+    const unlock = () => unlockAlarmAudio();
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    window.addEventListener('keydown', unlock, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },

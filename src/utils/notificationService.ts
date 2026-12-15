@@ -1,5 +1,6 @@
 import { CalendarReminder } from '../types/reminder';
 import { getTodayDateString } from './dateUtils';
+import { playReminderAlertSound } from './alarmService';
 
 export interface NotificationPreferences {
   dailyReminder: boolean;
@@ -230,6 +231,7 @@ export function checkAndTriggerCalendarReminders(
           : `Scheduled for ${formatReminderTime(rem.time)}`;
 
         sendLocalNotification(`🔔 Winter Arc Reminder: ${rem.title}`, body, `cal-${rem.id}`);
+        playReminderAlertSound();
         onToast?.(`🔔 Reminder: ${rem.title} (${formatReminderTime(rem.time)})`, 'info');
 
         lastTriggers[triggerId] = now.toISOString();

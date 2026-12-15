@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { GlassCard } from '../../components/GlassCard';
 import { Button } from '../../components/Button';
 import { useArcData } from '../../context/ArcDataContext';
@@ -21,6 +22,12 @@ import {
   sendLocalNotification,
 } from '../../utils/notificationService';
 import {
+  getReminderSoundEnabled,
+  saveReminderSoundEnabled,
+  playReminderAlertSound,
+  unlockAlarmAudio,
+} from '../../utils/alarmService';
+import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
@@ -33,6 +40,9 @@ import {
   Pencil,
   Trash2,
   BellRing,
+  Volume2,
+  VolumeX,
+  Sparkles,
 } from 'lucide-react';
 
 type ReminderFilter = 'upcoming' | 'today' | 'all' | 'completed';
@@ -64,6 +74,7 @@ export const CalendarPage: React.FC = () => {
   const [notifPermission, setNotifPermission] = useState<NotificationPermission>(
     getNotificationPermission()
   );
+  const [reminderSoundOn, setReminderSoundOn] = useState<boolean>(getReminderSoundEnabled);
 
   // Group reminders by YYYY-MM-DD for quick calendar grid lookup
   const remindersByDate = useMemo(() => {
@@ -81,8 +92,11 @@ export const CalendarPage: React.FC = () => {
     month: 'long',
     year: 'numeric',
   });
-  const isCrucibleQuarter =
-    viewYearMonth.year === 2026 && viewYearMonth.month >= 9 && viewYearMonth.month <= 11;
+  const monthStartStr = `${viewYearMonth.year}-${String(viewYearMonth.month + 1).padStart(2, '0')}-01`;
+  const monthEndDate = new Date(viewYearMonth.year, viewYearMonth.month + 1, 0);
+  const monthEndStr = `${viewYearMonth.year}-${String(viewYearMonth.month + 1).padStart(2, '0')}-${String(monthEndDate.getDate()).padStart(2, '0')}`;
+  const isActiveArcMonth =
+    monthEndStr >= challengeMetrics.startDateStr && monthStartStr <= challengeMetrics.endDateStr;
   const isViewingCurrentMonth =
     viewYearMonth.year === now.getFullYear() && viewYearMonth.month === now.getMonth();
 
@@ -273,7 +287,7 @@ export const CalendarPage: React.FC = () => {
             </h2>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-xs text-cyan-300 font-mono-nums">
-                {isCrucibleQuarter ? 'Crucible Quarter 2026' : 'Extended Schedule'}
+                {isActiveArcMonth ? `Active 90-Day Arc (${challengeMetrics.startDateStr.slice(0, 4)})` : 'Extended Schedule'}
               </span>
               {!isViewingCurrentMonth && (
                 <button
@@ -426,6 +440,29 @@ export const CalendarPage: React.FC = () => {
         </div>
       </GlassCard>
 
+      {/* Optional 2027 Season Banner when current 90-day cycle completes */}
+      {challengeMetrics.phase === 'completed' && (
+        <GlassCard className="p-4 sm:p-5 border-cyan-500/35 bg-cyan-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Sparkles className="w-5 h-5 text-cyan-400 shrink-0" />
+            <div>
+              <div className="text-sm font-bold text-white">
+                90-Day Arc Complete! Ready for the 2027 Season?
+              </div>
+              <p className="text-xs text-slate-300">
+                Switch to New Year Crucible 2027 or start a fresh 90-day cycle in Arc Settings.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/settings"
+            className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold text-center transition-colors shrink-0"
+          >
+            Start 2027 Arc
+          </Link>
+        </GlassCard>
+      )}
+
       {/* 3. Calendar Reminders Panel */}
       <GlassCard className="p-4 sm:p-7 border-slate-800 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
@@ -444,6 +481,44 @@ export const CalendarPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                unlockAlarmAudio();
+                const next = !reminderSoundOn;
+                setReminderSoundOn(next);
+                saveReminderSoundEnabled(next);
+                if (next) {
+                  playReminderAlertSound(true);
+                  showToast('Reminder chime enabled', 'success');
+                } else {
+                  showToast('Reminder sound muted', 'info');
+                }
+              }}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-mono-nums font-bold flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px] ${
+                reminderSoundOn
+                  ? 'bg-cyan-500/10 border-cyan-500/35 text-cyan-300 hover:bg-cyan-500/20'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+              title="Toggle reminder sound chime"
+            >
+              {reminderSoundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span>{reminderSoundOn ? 'Sound On' : 'Muted'}</span>
+            </button>
+
+            {reminderSoundOn && (
+              <button
+                type="button"
+                onClick={() => {
+                  unlockAlarmAudio();
+                  playReminderAlertSound(true);
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 text-xs font-mono-nums font-bold transition-colors cursor-pointer min-h-[40px]"
+              >
+                Test Chime
+              </button>
+            )}
+
             {isNotificationSupported() && notifPermission !== 'granted' && (
               <Button
                 variant="outline"
