@@ -18,7 +18,7 @@ export interface DailyBriefFeedResponse {
   scholarshipNews: LiveBriefNewsItem[];
 }
 
-const CACHE_KEY = 'winter_arc_daily_brief_cache_v1';
+const CACHE_KEY = 'winter_arc_daily_brief_cache_v2';
 const CACHE_TTL_MS = 1000 * 60 * 30; // 30 minutes
 
 async function fetchWithTimeout(url: string, ms = 7000): Promise<Response> {
@@ -53,8 +53,8 @@ export async function fetchLiveDailyBrief(forceRefresh = false): Promise<DailyBr
     if (res.ok && contentType.includes('application/json')) {
       const apiData = (await res.json()) as {
         updatedAt: string;
-        techNews: Omit<LiveBriefNewsItem, 'hinglishSummary'>[];
-        scholarshipNews: Omit<LiveBriefNewsItem, 'hinglishSummary'>[];
+        techNews: (Omit<LiveBriefNewsItem, 'hinglishSummary'> & { hinglishSummary?: string })[];
+        scholarshipNews: (Omit<LiveBriefNewsItem, 'hinglishSummary'> & { hinglishSummary?: string })[];
       };
 
       const formatted: DailyBriefFeedResponse = {
@@ -62,11 +62,15 @@ export async function fetchLiveDailyBrief(forceRefresh = false): Promise<DailyBr
         sourceMode: 'vercel-api',
         techNews: (apiData.techNews || []).map((item) => ({
           ...item,
-          hinglishSummary: buildHinglishNewsTakeaway(item.title, 'IT & Tech', item.sourceLabel),
+          hinglishSummary:
+            item.hinglishSummary ||
+            buildHinglishNewsTakeaway(item.title, 'IT & Tech', item.sourceLabel, item.snippet),
         })),
         scholarshipNews: (apiData.scholarshipNews || []).map((item) => ({
           ...item,
-          hinglishSummary: buildHinglishNewsTakeaway(item.title, 'Scholarship', item.sourceLabel),
+          hinglishSummary:
+            item.hinglishSummary ||
+            buildHinglishNewsTakeaway(item.title, 'Scholarship', item.sourceLabel, item.snippet),
         })),
       };
 
@@ -100,7 +104,12 @@ export async function fetchLiveDailyBrief(forceRefresh = false): Promise<DailyBr
         id: `hn_${hit.objectID}`,
         title,
         snippet: `Points: ${hit.points || 0} | Comments: ${hit.num_comments || 0} — Trending tech discussion on Hacker News.`,
-        hinglishSummary: buildHinglishNewsTakeaway(title, 'IT & Tech', 'Hacker News'),
+        hinglishSummary: buildHinglishNewsTakeaway(
+          title,
+          'IT & Tech',
+          'Hacker News',
+          `Points: ${hit.points || 0} | Comments: ${hit.num_comments || 0}`
+        ),
         url: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
         sourceLabel: 'Hacker News',
         category: 'IT & Tech',
@@ -117,7 +126,12 @@ export async function fetchLiveDailyBrief(forceRefresh = false): Promise<DailyBr
         id: `devto_${art.id}`,
         title,
         snippet: String(art.description || art.title).slice(0, 200),
-        hinglishSummary: buildHinglishNewsTakeaway(title, 'IT & Tech', 'Dev.to'),
+        hinglishSummary: buildHinglishNewsTakeaway(
+          title,
+          'IT & Tech',
+          'Dev.to',
+          String(art.description || '')
+        ),
         url: art.url,
         sourceLabel: 'Dev.to Tech',
         category: 'IT & Tech',
@@ -134,7 +148,12 @@ export async function fetchLiveDailyBrief(forceRefresh = false): Promise<DailyBr
         id: `gh_${repo.id}`,
         title,
         snippet: String(repo.description || 'Popular open-source AI/Developer project on GitHub.').slice(0, 200),
-        hinglishSummary: buildHinglishNewsTakeaway(title, 'IT & Tech', 'GitHub'),
+        hinglishSummary: buildHinglishNewsTakeaway(
+          title,
+          'IT & Tech',
+          'GitHub',
+          String(repo.description || '')
+        ),
         url: repo.html_url,
         sourceLabel: 'GitHub Trending',
         category: 'IT & Tech',

@@ -372,7 +372,7 @@ export const DailyBriefPage: React.FC = () => {
           <div className="lg:col-span-7 flex flex-col justify-between gap-3">
             <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800 space-y-1.5">
               <div className="text-[11px] font-mono-nums uppercase text-cyan-300 font-bold">
-                Hinglish Samjhauta
+                Simple Meaning (Easy Hinglish)
               </div>
               <p className="text-sm text-slate-100 leading-relaxed">{currentShloka.hinglishMeaning}</p>
             </div>
@@ -461,8 +461,11 @@ export const DailyBriefPage: React.FC = () => {
 
                     <p className="text-xs text-slate-400 line-clamp-2">{item.snippet}</p>
 
-                    <div className="p-3 rounded-xl bg-slate-950/80 border border-cyan-500/20 text-xs text-cyan-100 leading-relaxed">
-                      {item.hinglishSummary}
+                    <div className="p-3 rounded-xl bg-slate-950/80 border border-cyan-500/20 text-xs text-cyan-100 leading-relaxed space-y-1">
+                      <div className="text-[10px] font-mono-nums uppercase text-cyan-400 font-bold">
+                        Easy Explanation
+                      </div>
+                      <p>{item.hinglishSummary}</p>
                     </div>
                   </div>
 

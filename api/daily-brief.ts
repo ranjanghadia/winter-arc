@@ -7,6 +7,7 @@ interface ParsedNewsItem {
   id: string;
   title: string;
   snippet: string;
+  hinglishSummary?: string;
   url: string;
   sourceLabel: string;
   category: 'IT & Tech' | 'Scholarship';
@@ -49,10 +50,13 @@ function parseRssItems(
     const pubDate = extractTag(block, 'pubDate') || new Date().toISOString();
 
     if (title) {
+      const cleanDesc = desc && !desc.toLowerCase().startsWith(title.toLowerCase().slice(0, 25))
+        ? desc
+        : `${sourceLabel} trending update`;
       items.push({
         id: `${category === 'Scholarship' ? 'sch' : 'tech'}_${i}_${Date.now().toString(36)}`,
         title: title.slice(0, 180),
-        snippet: (desc || title).slice(0, 220),
+        snippet: cleanDesc.slice(0, 220),
         url,
         sourceLabel,
         category,
@@ -72,6 +76,62 @@ async function safeFetchText(url: string): Promise<string> {
     return await res.text();
   } catch {
     return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function enrichHeadlinesWithGemini(items: ParsedNewsItem[]): Promise<void> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || items.length === 0) return;
+
+  const targetItems = items.slice(0, 14);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8500);
+  try {
+    const numbered = targetItems
+      .map((item, idx) => `[${idx}] ${item.title}`)
+      .join('\n');
+
+    const prompt = `Explain each tech/scholarship news headline below in 1 to 2 short, super-easy Hinglish sentences (simple everyday Hindi + English words, like a friend explaining what happened and why it matters to a CS student). Do NOT use the phrase "Hinglish Samjhauta".\n\nHeadlines:\n${numbered}\n\nReturn ONLY a JSON array of ${targetItems.length} strings in the exact same order.`;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.4,
+          },
+        }),
+      }
+    );
+
+    if (!res.ok) return;
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const rawText = (data.candidates?.[0]?.content?.parts?.[0]?.text || '')
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```\s*$/i, '')
+      .trim();
+    if (!rawText) return;
+
+    const summaries = JSON.parse(rawText) as unknown;
+    if (Array.isArray(summaries)) {
+      summaries.forEach((s, idx) => {
+        if (typeof s === 'string' && s.trim() && targetItems[idx]) {
+          targetItems[idx].hinglishSummary = s.trim();
+        }
+      });
+    }
+  } catch {
+    // Fallback to client-side headline-specific explainer
   } finally {
     clearTimeout(timer);
   }
@@ -130,6 +190,8 @@ export default async function handler(_req: unknown, res: ApiResponse) {
     'Scholarship',
     6
   );
+
+  await enrichHeadlinesWithGemini([...techItems, ...scholarshipNews]);
 
   res.status(200).json({
     updatedAt: new Date().toISOString(),

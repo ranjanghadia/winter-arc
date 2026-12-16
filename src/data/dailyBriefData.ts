@@ -383,32 +383,71 @@ export const EARN_MONEY_METHODS: EarnMoneyMethod[] = [
   },
 ];
 
+function cleanHeadlineCore(title: string): string {
+  // Remove trailing " - Publisher Name" added by Google News RSS
+  return title.replace(/\s+[-|]\s+[^-|]{2,45}$/, '').trim() || title.trim();
+}
+
+function cleanSnippetText(snippet?: string, coreTitle?: string): string {
+  if (!snippet) return '';
+  const cleaned = snippet
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  // Skip snippets that just repeat the headline or say "Points: ..." boilerplate
+  if (coreTitle && cleaned.toLowerCase().startsWith(coreTitle.toLowerCase().slice(0, 28))) {
+    return '';
+  }
+  if (/^Points:\s*\d+\s*\|\s*Comments:/i.test(cleaned)) {
+    return '';
+  }
+  return cleaned.length > 150 ? `${cleaned.slice(0, 147)}...` : cleaned;
+}
+
 export function buildHinglishNewsTakeaway(
   title: string,
   category: 'IT & Tech' | 'Scholarship' | 'Career & Earn',
-  sourceLabel: string
+  sourceLabel: string,
+  snippet?: string
 ): string {
-  const lower = title.toLowerCase();
+  const coreTitle = cleanHeadlineCore(title);
+  const extraDetail = cleanSnippetText(snippet, coreTitle);
+  const lower = coreTitle.toLowerCase();
 
   if (category === 'Scholarship') {
-    return `Hinglish Samjhauta: ${sourceLabel} ki ye scholarship/fellowship update students ke liye important hai. Isme eligibility, required documents aur deadline abhi check karke apply list mein add kar lo — aisi opportunities miss nahi karni chahiye.`;
+    return `Is news ka matlab hai ki students ke liye '${coreTitle}' se judi nayi scholarship ya fellowship update aayi hai. Link kholkar apni eligibility, required documents aur last date turant check kar lo.`;
   }
 
-  if (lower.includes('ai') || lower.includes('llm') || lower.includes('agent') || lower.includes('gemini') || lower.includes('claude') || lower.includes('openai')) {
-    return `Hinglish Samjhauta: AI aur Agents industry bahut tezi se shift ho rahi hai. Is news se samajh aata hai ki companies ab AI automation workflows aur smart developer tools par focus kar rahi hain — tum is trend ko seekh kar freelancing ya micro-SaaS idea mein convert kar sakte ho.`;
+  if (/(acquires|acquired|buys|bought|merger|merge|takes over|deal)/.test(lower)) {
+    return `Simple words mein: '${coreTitle}' — yaani ek badi company ne doosre tech startup ya team ko kharid kar apne saath mila liya hai. Isse pata chalta hai ki market mein is technology ki demand kitni fast badh rahi hai.`;
   }
 
-  if (lower.includes('security') || lower.includes('bug') || lower.includes('hack') || lower.includes('breach') || lower.includes('auth')) {
-    return `Hinglish Samjhauta: Cybersecurity aur safe coding demand peak par hai. Ye update batata hai ki developers ko security best practices aur vulnerability testing par dhyan dena hoga — yahan bug bounties aur security audits se achi earning hoti hai.`;
+  if (/(shuts down|shut down|closing|layoff|layoffs|job cuts|cuts jobs|fires|fired)/.test(lower)) {
+    return `Simple words mein: '${coreTitle}' — market mein fast changes aur AI competition ki wajah se companies apni teams ya products restructure kar rahi hain. Isliye updated coding aur AI skills rakhna bahut zaroori hai.`;
   }
 
-  if (lower.includes('react') || lower.includes('typescript') || lower.includes('python') || lower.includes('cloud') || lower.includes('docker') || lower.includes('rust')) {
-    return `Hinglish Samjhauta: Modern software engineering stack mein ye naya update/discussion trending hai (${sourceLabel}). Iska core concept samajhne se tumhare interviews, projects aur freelance delivery speed dono improve honge.`;
+  if (/(raises|raised|funding|backing|backed|invests|investment|billion|million|ipo|valuation)/.test(lower)) {
+    return `Simple words mein: '${coreTitle}' — is tech field mein investors bada paisa laga rahe hain. Jahan funding aati hai, wahan naye tools, internships aur jobs bhi tezi se badhti hain.`;
   }
 
-  if (lower.includes('startup') || lower.includes('saas') || lower.includes('funding') || lower.includes('acquire') || lower.includes('revenue')) {
-    return `Hinglish Samjhauta: Tech market aur startup ecosystem ki ye badi movement hai. Dekho ki startups kaunsi real customer problem solve karke paise kama rahe hain — wahi pattern tum chhote scale par micro-tool banakar copy kar sakte ho.`;
+  if (/(launches|launched|releases|released|introduces|unveils|announces|rolls out|open-sources|open source)/.test(lower)) {
+    return `Simple words mein: Ek naya tech tool ya feature launch hua hai — '${coreTitle}'.${extraDetail ? ` Detail: ${extraDetail}` : ''} Isko try karne se tumhare projects aur resume dono strong honge.`;
   }
 
-  return `Hinglish Samjhauta: ${sourceLabel} par ye IT & industry technology news aaj trending hai. Isse market direction aur nayi skills ki demand samajh aati hai — link kholkar 2 minute mein key points note zaroor karo.`;
+  if (/(breach|hack|hacked|vulnerability|flaw|outage|down|scam|security|warning)/.test(lower)) {
+    return `Simple words mein: '${coreTitle}' — ye ek security ya system alert hai. Apne accounts, API keys aur code projects mein security checks update rakhna zaroori hai.`;
+  }
+
+  if (/(hiring|jobs|intern|internship|salary|placement|career|skills|developer)/.test(lower)) {
+    return `Simple words mein: '${coreTitle}' — ye seedha tech jobs aur skills trend se judi khabar hai.${extraDetail ? ` ${extraDetail}` : ''} Iske hisab se apni skills aur portfolio align rakho.`;
+  }
+
+  if (/(how to|why |guide|vs |tutorial|trending github|built|making)/.test(lower)) {
+    return `Easy explanation: Ye post '${coreTitle}' ko detail mein samjhati hai.${extraDetail ? ` (${extraDetail})` : ''} Isko padhne se tumhara practical coding aur real-world engineering concept clear hoga.`;
+  }
+
+  return `Easy explanation: '${coreTitle}' — ${
+    extraDetail || `${sourceLabel} ki ye taaza khabar batati hai ki IT aur AI industry abhi kis naye trend ki taraf badh rahi hai.`
+  }`;
 }
