@@ -37,6 +37,7 @@ import {
   Clock,
   Sparkles,
   BellRing,
+  Newspaper,
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -84,6 +85,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
     { name: 'Coding', path: '/coding', icon: Code2 },
     { name: 'Fitness', path: '/fitness', icon: Dumbbell },
     { name: 'Study', path: '/study', icon: BookOpen },
+    { name: 'Daily Brief', path: '/daily-brief', icon: Newspaper },
     { name: 'Journal', path: '/journal', icon: PenTool },
     { name: 'My Space', path: '/my-space', icon: Sparkles },
     { name: 'Settings', path: '/settings', icon: Settings },

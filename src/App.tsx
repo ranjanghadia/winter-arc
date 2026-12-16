@@ -30,6 +30,7 @@ const CalendarPage = lazy(() => import('./pages/dashboard/CalendarPage').then((m
 const CodingPage = lazy(() => import('./pages/dashboard/CodingPage').then((m) => ({ default: m.CodingPage })));
 const FitnessPage = lazy(() => import('./pages/dashboard/FitnessPage').then((m) => ({ default: m.FitnessPage })));
 const StudyPage = lazy(() => import('./pages/dashboard/StudyPage').then((m) => ({ default: m.StudyPage })));
+const DailyBriefPage = lazy(() => import('./pages/dashboard/DailyBriefPage').then((m) => ({ default: m.DailyBriefPage })));
 const JournalPage = lazy(() => import('./pages/dashboard/JournalPage').then((m) => ({ default: m.JournalPage })));
 const MySpacePage = lazy(() => import('./pages/dashboard/MySpacePage').then((m) => ({ default: m.MySpacePage })));
 const SettingsPage = lazy(() => import('./pages/dashboard/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -240,6 +241,16 @@ export default function App() {
                 <ProtectedRoute>
                   <DashboardLayout>
                     <StudyPage />
+                  </DashboardLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/daily-brief"
+              element={
+                <ProtectedRoute>
+                  <DashboardLayout>
+                    <DailyBriefPage />
                   </DashboardLayout>
                 </ProtectedRoute>
               }

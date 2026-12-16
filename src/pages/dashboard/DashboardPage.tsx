@@ -7,6 +7,7 @@ import { GlassCard } from '../../components/GlassCard';
 import { HabitCard } from '../../components/habits/HabitCard';
 import { TaskItem } from '../../components/tasks/TaskItem';
 import { ACHIEVEMENTS_LIST } from '../../config/scoringConfig';
+import { getTodaysGitaShloka } from '../../data/dailyBriefData';
 import {
   Flame,
   CheckSquare,
@@ -25,6 +26,7 @@ import {
   Calendar,
   Activity,
   Award,
+  Headphones,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -177,6 +179,34 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </GlassCard>
+
+      {/* 1.5 Daily Gita Shloka + IT News + Scholarships + Earn Brief Banner */}
+      {(() => {
+        const { shloka } = getTodaysGitaShloka();
+        return (
+          <GlassCard className="p-4 sm:p-5 border-amber-500/25 bg-gradient-to-r from-[#141122]/90 via-[#091326]/90 to-[#09182b]/90">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1 flex-1 min-w-0">
+                <div className="flex items-center gap-2 text-[11px] font-mono-nums uppercase tracking-wider text-amber-300 font-bold">
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>Today&apos;s Gita ({shloka.chapter}.{shloka.verse}) + Daily IT, Scholarships &amp; Earn Radar</span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-200 line-clamp-2">
+                  {shloka.hinglishMeaning}
+                </p>
+              </div>
+              <Link
+                to="/daily-brief"
+                className="px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-extrabold flex items-center justify-center gap-2 shrink-0 transition-all"
+              >
+                <Headphones className="w-4 h-4 text-cyan-300" />
+                <span>Open Daily Brief &amp; Audio</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </GlassCard>
+        );
+      })()}
 
       {/* 2. Step 5 Upgrade: Level, Daily Score & Next Achievement Summary Ribbon */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
